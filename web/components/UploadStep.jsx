@@ -21,7 +21,10 @@ export default function UploadStep({ loggedIn, requireLogin, api, hasProfile, on
     const limit = maxMb * 1024 * 1024;
     const tooBig = arr.filter((f) => f.size > limit);
     if (tooBig.length) notify(`${tooBig.map((f) => f.name).join(", ")} is larger than ${maxMb} MB.`, true);
-    setFiles((cur) => [...cur, ...arr.filter((f) => f.size <= limit)]);
+    setFiles((cur) => {
+      const seen = new Set(cur.map((f) => `${f.name}:${f.size}`));   // the same file twice adds nothing
+      return [...cur, ...arr.filter((f) => f.size <= limit && !seen.has(`${f.name}:${f.size}`) && seen.add(`${f.name}:${f.size}`))];
+    });
   }
 
   async function build() {
