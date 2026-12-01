@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette from the original apla design (cream / charcoal / sage) */
+  --color-paper: #f9f9f7;        /* cream */
+  --color-card: #ffffff;
+  --color-line: #e8e4dd;         /* beige border */
+  --color-line-strong: #d6d3cc;
+  --color-ink: #333333;          /* charcoal */
+  --color-ink-2: #6b6b6b;        /* charcoal muted */
+  --color-ink-3: #9b9a96;
+  --color-sand: #f5f3ef;         /* beige */
+  --color-moss: #7a9a8c;         /* sage */
+  --color-moss-soft: #e8f0ec;    /* sage light */
+  --color-moss-line: #a8c4b8;    /* sage muted */
+  --color-danger: #b3412e;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+
+@keyframes step-forward { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes step-back { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+.step-forward { animation: step-forward .35s ease-out; }
+.step-back { animation: step-back .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .step-forward, .step-back, .rise { animation: none; } }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .35s ease both; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1s linear infinite; }
+
+/* iOS: inputs below 16px make Safari zoom in */
+@media (max-width: 640px) { input, textarea, select { font-size: 16px !important; } }
+
+/* Legal pages (content/*.html) */
+.legal h1 { font-family: var(--font-serif); font-size: 2.25rem; letter-spacing: -.02em; margin-bottom: .5rem; }
+.legal h2 { font-family: var(--font-serif); font-size: 1.25rem; margin: 2rem 0 .5rem; }
+.legal p, .legal li { color: var(--color-ink-2); line-height: 1.7; margin-bottom: .6rem; }
+.legal ul { list-style: disc; padding-left: 1.2rem; }
+.legal a { color: var(--color-moss); text-decoration: underline; }
+.legal .muted { font-size: .8rem; color: var(--color-ink-3); }
+.legal .fill { background: #fff4c2; color: #6b5300; padding: 0 4px; border-radius: 3px; }

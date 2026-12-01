@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: apla, POSTGRES_PASSWORD: apla, POSTGRES_DB: apla }
+    volumes: [pgdata:/var/lib/postgresql/data]
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://apla:apla@db:5432/apla
+      FRONTEND_URL: http://localhost:8000
+      CORS_ORIGINS: http://localhost:8000
+    ports: ["8000:8000"]
+    depends_on: [db]
+volumes: { pgdata: {} }

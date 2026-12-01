@@ -1,0 +1,33 @@
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+android/signing*
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+backend/venv/
+*.db
+
+# Old Next.js prototype (not used any more)
+frontend/
+
+# Node / build output
+node_modules/
+.next/
+.vercel/
+
+# OS
+.DS_Store
+
+# Next.js build output (copied to public/ by `npm run build`)
+web/out/
