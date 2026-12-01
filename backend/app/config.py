@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     claude_model: str = "claude-sonnet-5-5"
 
+    # ---- Portfolio mode: the public site only offers the demo (no sign-up, no uploads, no personal data).
+    demo_only: bool = False
+
     # ---- Payments: OFF for the free launch. Set PAYMENTS_ENABLED=true (plus the
     # four STRIPE_* values) only when you are ready to charge.
     payments_enabled: bool = False

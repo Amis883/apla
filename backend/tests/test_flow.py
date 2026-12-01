@@ -198,3 +198,28 @@ def test_cover_letter_cleanup_and_prompt():
     assert "\u2014" not in r["cover_letter"]["body"] and "\u2013" not in r["cover_letter"]["body"]
     assert normalize_cover_letter({"cover_letter": "Old string letter"})["cover_letter"]["body"] == "Old string letter"
     assert normalize_cover_letter({"cover_letter": None})["cover_letter"] is None
+
+
+def test_demo_needs_no_login_and_no_ai():
+    d = c.get("/api/demo").json()
+    assert d["profile"]["name"] and d["generation"]["resume"]["cover_letter"]["body"]
+    body = d["generation"]["resume"]["cover_letter"]["body"]
+    assert "—" not in body and "–" not in body  # demo follows the same style rules
+    for doc in ("resume", "cover"):
+        for fmt, magic in (("pdf", b"%PDF"), ("docx", b"PK"), ("tex", b"\\documentclass")):
+            r = c.get(f"/api/demo/download?format={fmt}&doc={doc}")
+            assert r.status_code == 200 and r.content.startswith(magic), (doc, fmt)
+    assert c.get("/api/demo/download?format=exe").status_code == 400
+    assert c.get("/api/config").json()["ai_enabled"] in (True, False)
+
+
+def test_demo_only_mode_blocks_personal_data(monkeypatch):
+    monkeypatch.setattr(settings, "demo_only", True)
+    assert c.get("/api/config").json()["demo_only"] is True
+    assert c.post("/api/auth/register", json={"email": "x@demo.com", "password": "password123"}).status_code == 403
+    assert c.post("/api/auth/login", json={"email": "x@demo.com", "password": "password123"}).status_code == 403
+    assert c.post("/api/documents", files=[("files", ("cv.txt", io.BytesIO(b"x"), "text/plain"))]).status_code == 403
+    assert c.post("/api/billing/webhook", content=b"{}").status_code == 403
+    assert c.get("/api/demo").status_code == 200
+    assert c.get("/api/demo/download?format=pdf&doc=cover").status_code == 200
+    assert c.get("/api/health").json() == {"ok": True}

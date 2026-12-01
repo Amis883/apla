@@ -8,7 +8,7 @@ const ACCEPT = ".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp";
 const BUILD_STEPS = ["Reading your documents", "Merging duplicates", "Mapping your experience", "Finding your strongest work", "Building your profile"];
 
 /** Step 1: upload everything, then the AI builds the profile. */
-export default function UploadStep({ loggedIn, requireLogin, api, hasProfile, onBuilt, onCancel, notify, maxMb = 4 }) {
+export default function UploadStep({ loggedIn, requireLogin, api, hasProfile, onBuilt, onCancel, notify, maxMb = 4, aiEnabled = true, demoOnly = false, onDemo }) {
   const [files, setFiles] = useState([]);
   const [drag, setDrag] = useState(false);
   const [phase, setPhase] = useState("pick"); // pick | uploading | building
@@ -65,8 +65,33 @@ export default function UploadStep({ loggedIn, requireLogin, api, hasProfile, on
     );
   }
 
+  if (demoOnly) {
+    return (
+      <div data-testid="portfolio-note">
+        <p className="mb-5 text-sm leading-relaxed text-ink-2">
+          This public version is a portfolio demo, so accounts and uploads are switched off and no personal data is collected.
+          Walk through the full flow with a sample person and a sample job: the AI-built profile, the job analysis, and the
+          tailored resume and cover letter as DOCX, PDF and LaTeX.
+        </p>
+        <button type="button" onClick={onDemo}
+          className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-line bg-sand px-6 py-12 text-center transition-colors hover:border-moss-line hover:bg-sand/80">
+          <span className="mb-4 flex size-10 items-center justify-center rounded-full bg-white text-ink/60 shadow-sm"><Upload className="size-5" strokeWidth={1.5} aria-hidden /></span>
+          <span className="text-sm font-medium">Start the demo with sample data</span>
+          <span className="mt-1.5 text-xs text-ink-2">No sign-up · about one minute</span>
+        </button>
+        <CardFooter hint="Source code and architecture notes are on GitHub." onPrimary={onDemo} primaryLabel="Try the demo" primaryTestId="start-demo" />
+      </div>
+    );
+  }
+
   return (
     <div>
+      {!aiEnabled && (
+        <div className="mb-5 rounded-xl border border-moss-line/60 bg-moss-soft px-4 py-3 text-sm text-ink" data-testid="ai-paused">
+          Live AI is paused during the beta, so new profiles can&apos;t be built yet.{" "}
+          <button onClick={onDemo} className="font-medium underline underline-offset-4">Try the full flow with sample data →</button>
+        </div>
+      )}
       <p className="mb-5 text-sm leading-relaxed text-ink-2">
         Upload your existing CV, a LinkedIn export, certificates, or even a plain text summary. We read your full background, not just keywords.
       </p>
@@ -106,7 +131,7 @@ export default function UploadStep({ loggedIn, requireLogin, api, hasProfile, on
       <CardFooter
         hint="Only facts from your documents are used. Delete everything anytime."
         onBack={hasProfile ? onCancel : undefined}
-        onPrimary={build} primaryDisabled={!files.length} primaryTestId="build"
+        onPrimary={build} primaryDisabled={!files.length || !aiEnabled} primaryTestId="build"
         primaryLabel={hasProfile ? "Rebuild profile" : "Continue"}
       />
     </div>
@@ -123,7 +148,7 @@ function Tags({ items }) {
 }
 
 /** Step 2: what the AI understood. Users can fix it before any resume is written. */
-export function SnapshotStep({ profile, sourceCount, onEdit, onAddFiles, onContinue }) {
+export function SnapshotStep({ profile, sourceCount, onEdit, onAddFiles, onContinue, demo = false }) {
   const p = profile || {};
   return (
     <div>
@@ -135,10 +160,10 @@ export function SnapshotStep({ profile, sourceCount, onEdit, onAddFiles, onConti
           <p className="font-serif text-lg" data-testid="snap-name">{p.name || "Your career profile"}</p>
           <p className="truncate text-sm text-moss">{[p.headline || p.profession, p.seniority].filter(Boolean).join(" · ")}</p>
         </div>
-        <div className="flex w-full gap-2 sm:w-auto">
+        {!demo && <div className="flex w-full gap-2 sm:w-auto">
           <Button variant="outline" className="!h-9 flex-1 !px-3 sm:flex-none" onClick={onAddFiles}><Plus className="size-4" /> Add files</Button>
           <Button variant="outline" className="!h-9 flex-1 !px-3 sm:flex-none" onClick={onEdit}><Pencil className="size-3.5" /> Edit</Button>
-        </div>
+        </div>}
       </div>
       <div className="mt-5 grid gap-5 sm:grid-cols-2">
         {[["Skills", (p.skills || []).slice(0, 14)],
@@ -152,7 +177,7 @@ export function SnapshotStep({ profile, sourceCount, onEdit, onAddFiles, onConti
         ))}
       </div>
       <CardFooter
-        hint={`Built from ${sourceCount} file${sourceCount === 1 ? "" : "s"}. Fix anything that looks off.`}
+        hint={demo ? "In the real app you can edit this before any resume is written." : `Built from ${sourceCount} file${sourceCount === 1 ? "" : "s"}. Fix anything that looks off.`}
         onPrimary={onContinue} primaryLabel="Looks right" primaryTestId="snap-continue"
       />
     </div>

@@ -18,8 +18,8 @@ const HINTS = [
   { k: ["sydney", "melbourne", "australia"], t: "Australia" },
 ];
 
-export default function JobStep({ onGenerate, busy, onBack }) {
-  const [text, setText] = useState("");
+export default function JobStep({ onGenerate, busy, onBack, initialText = "", aiEnabled = true }) {
+  const [text, setText] = useState(initialText);
   const [file, setFile] = useState(null);
   const input = useRef(null);
   const hint = useMemo(() => {
@@ -30,6 +30,9 @@ export default function JobStep({ onGenerate, busy, onBack }) {
 
   return (
     <div>
+      {!aiEnabled && (
+        <p className="mb-5 rounded-xl border border-moss-line/60 bg-moss-soft px-4 py-3 text-sm">Live AI is paused during the beta, so new resumes can&apos;t be generated right now.</p>
+      )}
       <p className="mb-5 text-sm leading-relaxed text-ink-2">
         Share the position you&apos;re applying for. We&apos;ll analyze the requirements, detect the employer&apos;s country and align your resume and cover letter to match.
       </p>
@@ -56,7 +59,7 @@ export default function JobStep({ onGenerate, busy, onBack }) {
       <CardFooter
         hint="Anything the job asks for that isn't in your profile is listed as a gap, never invented."
         onBack={onBack} onPrimary={() => onGenerate({ text, file })}
-        primaryLabel={busy ? "Writing your materials…" : "Generate"} primaryDisabled={!ready} loading={busy} primaryTestId="generate"
+        primaryLabel={busy ? "Writing your materials…" : "Generate"} primaryDisabled={!ready || !aiEnabled} loading={busy} primaryTestId="generate"
       />
     </div>
   );

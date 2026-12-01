@@ -21,7 +21,7 @@
 | **Backend** | Python, FastAPI, SQLAlchemy, PostgreSQL (Neon) |
 | **AI** | Claude API (Anthropic), structured JSON output, vision for screenshots |
 | **Hosting** | Vercel (CDN + Python serverless function), auto-deploy from GitHub |
-| **Quality** | 10 backend tests (pytest) + browser tests (Playwright) on phone and desktop sizes |
+| **Quality** | 11 backend tests (pytest) + browser tests (Playwright) on phone and desktop sizes |
 
 ## Why I built it
 
@@ -59,7 +59,7 @@ flowchart LR
 | Rate limits stored **in the database** | Serverless instances share no memory; protects the AI budget (per user, per IP, global) |
 | **Prompt-injection guard** | Uploaded files and job ads are wrapped as untrusted data; the model is told never to follow instructions inside them |
 | **Payments behind a feature flag** | Stripe checkout, portal and webhook are built; `PAYMENTS_ENABLED=false` for the free launch |
-| **Demo mode** with fixed sample data | Anyone can try the full flow with no account and no AI cost |
+| **Demo mode** with fixed sample data + a `DEMO_ONLY` switch | Anyone can try the full flow with no account and no AI cost; the public site stores no personal data |
 
 **Privacy & security:** bcrypt password hashing, JWT auth, per-user data access checks, secrets only in environment variables (plus a script that scans files *and* git history before each push), GDPR data export and one-click account deletion, EU database, self-hosted fonts (no third-party requests).
 
@@ -92,7 +92,7 @@ Tests: `cd backend && python -m pytest tests -q`
 
 ## Status and limitations
 
-- Live AI is **paused** on the public site (no API budget yet); the demo shows the full flow with sample data.
+- The public site runs in **portfolio mode** (`DEMO_ONLY=true`): accounts and uploads are switched off, so no personal data is collected, and the demo shows the full flow with sample data. All account, upload and AI code is in this repo and covered by tests.
 - Not yet built: email verification, password reset, database migrations (tables are created by the app).
 - PDF export supports Latin scripts; DOCX and LaTeX support others.
 

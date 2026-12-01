@@ -1,7 +1,7 @@
 "use client";
 import { Button, Logo } from "./ui";
 
-export function Nav({ me, paymentsEnabled, onAccount }) {
+export function Nav({ me, paymentsEnabled, onAccount, demoOnly = false }) {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-stone-200/60 bg-paper/80 backdrop-blur-md">
       <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8" aria-label="Main navigation">
@@ -9,7 +9,9 @@ export function Nav({ me, paymentsEnabled, onAccount }) {
         <div className="flex items-center gap-6 sm:gap-8">
           <a href="#how" className="hidden text-sm text-ink/70 transition-colors hover:text-ink sm:block">How it works</a>
           {paymentsEnabled && <a href="#pricing" className="hidden text-sm text-ink/70 transition-colors hover:text-ink sm:block">Pricing</a>}
-          <Button className="!h-9 !px-4" onClick={onAccount} data-testid="nav-account">{me ? "Account" : "Sign in"}</Button>
+          {demoOnly
+            ? <a href="https://github.com/Amis883/apla" className="text-sm text-ink/70 transition-colors hover:text-ink" data-testid="nav-github">GitHub</a>
+            : <Button className="!h-9 !px-4" onClick={onAccount} data-testid="nav-account">{me ? "Account" : "Sign in"}</Button>}
         </div>
       </nav>
     </header>

@@ -10,7 +10,8 @@ import ResultStep from "../components/ResultStep";
 import { Toast } from "../components/ui";
 
 export default function Home() {
-  const [cfg, setCfg] = useState({ payments_enabled: false, daily_resumes_per_user: 5, max_upload_mb: 4 });
+  const [cfg, setCfg] = useState({ payments_enabled: false, ai_enabled: true, demo_only: false, daily_resumes_per_user: 5, max_upload_mb: 4 });
+  const [demo, setDemo] = useState(null);           // sample data while the demo runs
   const [me, setMe] = useState(null);
   const [profile, setProfile] = useState(null);
   const [sourceCount, setSourceCount] = useState(0);
@@ -45,6 +46,7 @@ export default function Home() {
       try {
         const conf = await fetch("/api/config").then((r) => r.json());
         setCfg((c) => ({ ...c, ...conf }));
+        if (conf.demo_only) return;               // portfolio mode: no accounts at all
       } catch { /* keep defaults */ }
       if (!getToken()) return;
       try {
@@ -77,7 +79,25 @@ export default function Home() {
     next?.();
   }
 
+  async function startDemo() {
+    try {
+      const d = await api("/demo");
+      setDemo(d); setGen(null); setStep(1);
+      setTimeout(scrollToFlow, 50);
+    } catch (e) { notify(e.message, true); }
+  }
+
+  function exitDemo() {
+    setDemo(null); setGen(null);
+    setStep(profile ? 2 : 0);
+  }
+
   async function generate({ text, file }, country) {
+    if (demo) {                                     // demo: no AI call, just show the sample after a short pause
+      setBusy(true);
+      setTimeout(() => { setBusy(false); setGen(demo.generation); setStep(3); setTimeout(scrollToFlow, 50); }, 1400);
+      return;
+    }
     pendingJob.current = { text, file };
     setBusy(true);
     try {
@@ -95,7 +115,9 @@ export default function Home() {
   }
 
   async function download(fmt, doc) {
-    try { await downloadFile(`/generations/${gen.id}/download?format=${fmt}&doc=${doc}`, `${doc === "cover" ? "cover-letter" : "resume"}.${fmt}`); }
+    const name = `${demo ? "demo-" : ""}${doc === "cover" ? "cover-letter" : "resume"}.${fmt}`;
+    const path = demo ? `/demo/download?format=${fmt}&doc=${doc}` : `/generations/${gen.id}/download?format=${fmt}&doc=${doc}`;
+    try { await downloadFile(path, name); }
     catch (e) { notify(e.message, true); }
   }
 
@@ -119,11 +141,12 @@ export default function Home() {
     catch (e) { notify(e.message, true); }
   }
 
-  const canAccess = (i) => !busy && (i === 0 || (i <= 2 && !!profile) || (i === 3 && !!gen));
+  const shownProfile = demo ? demo.profile : profile;
+  const canAccess = (i) => !busy && (demo ? i >= 1 && (i <= 2 || !!gen) : i === 0 || (i <= 2 && !!profile) || (i === 3 && !!gen));
 
   return (
     <>
-      <Nav me={me} paymentsEnabled={cfg.payments_enabled} onAccount={() => (me ? setModal("account") : (setAuthMode("login"), setModal("auth")))} />
+      <Nav me={me} paymentsEnabled={cfg.payments_enabled} demoOnly={cfg.demo_only} onAccount={() => (me ? setModal("account") : (setAuthMode("login"), setModal("auth")))} />
 
       <main className="px-5">
         <section className="mx-auto max-w-3xl pt-14 pb-10 text-center sm:pt-20 sm:pb-14" aria-labelledby="hero-heading">
@@ -138,31 +161,44 @@ export default function Home() {
             represent you, precisely matched to every role.
           </p>
           <StepProgress current={step} total={4} canAccess={canAccess} onPick={setStep} />
+          {!demo && (
+            <button onClick={startDemo} className="mt-5 text-sm text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline" data-testid="try-demo">
+              No CV at hand? Try the demo with sample data →
+            </button>
+          )}
         </section>
 
         <section id="how" ref={flow} className={`mx-auto scroll-mt-20 pb-6 ${step === 3 ? "max-w-3xl" : "max-w-2xl"}`} aria-live="polite">
+          {demo && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-moss-line/60 bg-moss-soft px-4 py-3 text-sm" data-testid="demo-banner">
+              <span><b className="font-medium">Demo</b> · sample person and job, nothing is saved</span>
+              <button onClick={exitDemo} className="shrink-0 text-ink-2 underline underline-offset-4 hover:text-ink">Exit demo</button>
+            </div>
+          )}
           <div key={step} className={dir === "forward" ? "step-forward" : "step-back"}>
             {step === 0 && (
               <StepCard n={1} title="Share your career history" subtitle="Your experience, in any format">
                 <UploadStep loggedIn={!!me} requireLogin={requireLogin} api={api} hasProfile={!!profile}
+                  aiEnabled={cfg.ai_enabled} demoOnly={cfg.demo_only} onDemo={startDemo}
                   maxMb={cfg.max_upload_mb} notify={notify} onCancel={() => setStep(1)}
                   onBuilt={(p, n) => { setProfile(p); setSourceCount(n); setMe((u) => u && { ...u, has_profile: true }); setStep(1); }} />
               </StepCard>
             )}
             {step === 1 && (
               <StepCard n={2} title="Your career snapshot" subtitle="Check what we understood about you">
-                <SnapshotStep profile={profile} sourceCount={sourceCount} onEdit={() => setModal("edit")}
+                <SnapshotStep profile={shownProfile} sourceCount={demo ? demo.source_count : sourceCount} demo={!!demo} onEdit={() => setModal("edit")}
                   onAddFiles={() => setStep(0)} onContinue={() => setStep(2)} />
               </StepCard>
             )}
             {step === 2 && (
               <StepCard n={3} title="Tell us about the role" subtitle="Paste the job description or upload a screenshot">
-                <JobStep busy={busy} onBack={() => setStep(1)} onGenerate={(j) => generate(j)} />
+                <JobStep key={demo ? "demo" : "real"} busy={busy} onBack={() => setStep(1)} onGenerate={(j) => generate(j)}
+                  initialText={demo ? demo.job_text : ""} aiEnabled={cfg.ai_enabled || !!demo} />
               </StepCard>
             )}
             {step === 3 && gen && (
               <StepCard n={4} title="Your tailored materials" subtitle="Resume and cover letter, ready to download">
-                <ResultStep gen={gen} onDownload={download} onBack={() => setStep(2)} onAnother={() => { setGen(null); setStep(2); }} />
+                <ResultStep gen={gen} onDownload={download} onBack={() => setStep(2)} onAnother={() => { setGen(null); if (demo) exitDemo(); else setStep(2); }} />
               </StepCard>
             )}
           </div>
